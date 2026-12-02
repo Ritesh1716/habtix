@@ -1,0 +1,210 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ── users/{uid} ──────────────────────────────────────────────────────────
+    match /users/{uid} {
+
+      // Read: your own document only.
+      // CHANGED (Oct 2026): this used to also allow reading ANOTHER user's whole document
+      // when their `referredBy` was your uid — added so the Refer & Earn card could list
+      // the friends you referred. But a rule can't limit WHICH fields come back: any
+      // signed-in user could run that query themselves and download every referred
+      // person's full document (habits, goals, email, push token, obstacle progress).
+      // The count and the "Friends You Referred" list now come from /api/referral-grant
+      // (Admin SDK, masked name + join date only), so no client needs cross-user reads.
+      allow read: if request.auth != null && request.auth.uid == uid;
+
+      // Create/Update: authenticated user can write their own doc,
+      // BUT protected fields can ONLY be written by the backend (webhook/server)
+      // — client writes that include any protected field are blocked
+      //
+      // v351: split into two rules.
+      // CREATE — before, one combined rule only protected fields on an UPDATE (it compared against the
+      //   existing document, and a brand-new document has none), so a new account could have been created
+      //   already marked "pro". A new document may now only start as a plain free account.
+      // UPDATE — protected fields still can't change, and a free account can't grow past the free caps.
+      allow create: if request.auth != null
+                   && request.auth.uid == uid
+                   && request.resource.data.get('plan', 'free') == 'free'
+                   && request.resource.data.get('planExpiry', null) == null
+                   && request.resource.data.get('referralBonusDaysGranted', 0) == 0
+                   && request.resource.data.get('referredBy', null) == null
+                   && !('upgradeLog' in request.resource.data)
+                   && !('aiCredits' in request.resource.data)
+                   && !('aiCreditsBonus' in request.resource.data)
+                   && !('aiCreditsResetMonth' in request.resource.data)
+                   && !('lastPushDate' in request.resource.data)
+                   && !('referralRedeemedAt' in request.resource.data)
+                   && withinFreeLimits(request.resource.data, null);
+
+      allow update: if request.auth != null
+                   && request.auth.uid == uid
+                   && !affectsProtectedFields(request.resource.data, resource.data)
+                   && withinFreeLimits(request.resource.data, resource.data);
+
+      // Delete: client-side delete is intentionally closed. Account deletion goes
+      // exclusively through api/delete-account.js (Admin SDK), which removes goalHistory,
+      // the user's referral code (momentumIdIndex) and referral links, plus LEGACY data
+      // from cut features (friends, friendRequests, publicProfiles, challenges,
+      // manifestation subcollections) before removing this doc and the Auth record — in
+      // that order, so a mid-flight failure never leaves someone locked out with
+      // orphaned data. A client allowed to delete this
+      // doc directly could skip all of that and leave exactly the mess B1 fixed.
+      // Admin SDK writes bypass this rule entirely, so this does not affect the endpoint.
+      allow delete: if false;
+
+      // ── users/{uid}/goalHistory/{id} ── permanent per-goal completion log, own data only
+      match /goalHistory/{historyId} {
+        allow read, write: if request.auth != null && request.auth.uid == uid;
+      }
+
+      // REMOVED (previously here): manifestationEntries/{date} and
+      // manifestationPhotos/{date} subcollections. Confirmed zero usage —
+      // the live Manifestation feature (index.html, "1% Better" journal)
+      // stores everything in a single `manifestation` field on this doc
+      // (vision, linkedGoalId, totalLogged), already covered by the
+      // create/update rule above. These two subcollections describe an
+      // earlier, separate-photo-storage design that was never shipped this
+      // way; no code reads or writes them. If a real per-day photo calendar
+      // ships later, re-add rules for whatever collection it actually uses.
+    }
+
+    // ── meta/userCount ───────────────────────────────────────────────────────
+    // FIX: this collection had NO rule at all — everything not explicitly matched
+    // falls through to the deny-by-default rule at the bottom of this file. That
+    // meant the signup transaction that reads-and-increments this document (to
+    // assign each new user a sequential number) was permission-denied on every
+    // single new signup, with no exceptions. Worse, the client code wasn't
+    // wrapping that specific call in its own try/catch, so the denial aborted
+    // the entire rest of new-account creation — the Firestore user document
+    // itself never got written. Client code has since been made resilient to
+    // this failing (falls back to a non-sequential number rather than blocking
+    // account creation), but the counter still needs real access to work as
+    // intended rather than silently failing forever. Non-sensitive global
+    // counter, no per-user data, safe to open to any authenticated user.
+    match /meta/{document} {
+      allow read, write: if request.auth != null;
+    }
+
+    // ── app_stats/{document} ─────────────────────────────────────────────────
+    // FIX: same class of gap as meta/userCount above — no rule existed, so this
+    // was permission-denied on every load. Lower severity than the userCount gap
+    // since this read is already wrapped in its own .catch(()=>{}) client-side
+    // (a "challenge winners" social-proof stat), so it wasn't blocking anything
+    // critical — it was just always silently failing and falling back to a
+    // cached/zero value. Read-only: these are app-wide stats, not per-user data,
+    // and nothing in the client ever writes to this collection — any writer
+    // should stay server-side/Admin SDK, same pattern as payment_issues below.
+    match /app_stats/{document} {
+      allow read: if request.auth != null;
+      allow write: if false;
+    }
+
+    // ── payment_issues/{docId} ───────────────────────────────────────────────
+    // Written only by webhook (unauthenticated server call via service account)
+    // Clients should never read or write this collection
+    match /payment_issues/{docId} {
+      allow read, write: if false;
+    }
+
+    // ── momentumIdIndex/{momentumId} ─────────────────────────────────────────
+    // The Habtix ID that doubles as the REFERRAL CODE: maps code → uid, nothing else.
+    // This is the one piece of the old "friend-joining" mechanism that survived (the
+    // friends / friendRequests / publicProfiles / challenges collections did not).
+    // Redemption happens server-side in api/referral-grant.js (Admin SDK); clients only
+    // ever create/update their OWN entry when they generate their code.
+    match /momentumIdIndex/{momentumId} {
+      allow read: if request.auth != null;
+      allow create: if request.auth != null && request.auth.uid == request.resource.data.uid;
+      allow update: if request.auth != null && request.auth.uid == resource.data.uid
+                      && request.auth.uid == request.resource.data.uid;
+      allow delete: if false;
+    }
+
+    // REMOVED (previously here): publicProfiles/{uid}, friendRequests/{reqId},
+    // and challenges/{challengeId} (+ its progress/{uid} subcollection).
+    // Confirmed zero usage in index.html — the app's own code comment is
+    // explicit: "Friend Challenges feature, which was mostly cut (only the
+    // friend-connection mechanism survives, repurposed for referrals)." That
+    // surviving piece is momentumIdIndex above, which stays — the referral system needs only that, plus users/{uid}.referredBy / onboardingCompleted, which are read server-side. ChallengeWinnerCard
+    // (canvas share-card component) still exists in index.html but has nothing
+    // left that creates a challenge to win, so it's unreachable dead code on
+    // the client side too — worth deleting there in a future pass, out of
+    // scope for this rules file. If Friend Challenges is rebuilt later, these
+    // three rule blocks (restorable from version history) are the starting
+    // point, not something to redesign from scratch.
+
+    // ── All other collections — deny by default ──────────────────────────────
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // ── Helpers: free-plan limits (v351) ────────────────────────────────────────
+    // The free caps used to exist only in the app's JavaScript, so anyone could bypass them by editing the
+    // page. They are now ALSO enforced here, where they can't be edited.
+    //   free: 5 life actions, 3 goals — the same numbers as PLANS.free in index.html. Keep the two in step.
+    // Deliberately gentle:
+    //   • Pro accounts (the `plan` field is server-written) have no cap.
+    //   • The owner's account is simply a Pro account (plan set by hand in the Console) — no email is named here.
+    function withinCap(newCount, oldCount, cap) {
+      return newCount <= cap || newCount <= oldCount;
+    }
+    function withinFreeLimits(newData, oldData) {
+      return (oldData != null && oldData.get('plan', 'free') == 'pro')
+          || (withinCap(newData.get('habits', []).size(), oldData == null ? 0 : oldData.get('habits', []).size(), 5)
+              && withinCap(newData.get('goals', []).size(), oldData == null ? 0 : oldData.get('goals', []).size(), 3));
+    }
+
+    // ── Helper: detect if a client write tries to modify protected fields ────
+    function affectsProtectedFields(newData, existingData) {
+      // These fields may only be set by the server (webhook / Cloud Functions)
+      // A client write is blocked if it changes any of these from their current value
+      let protected = [
+        'plan',
+        'planExpiry',
+        'planPurchaseDate',
+        'aiCredits',
+        'aiCreditsBonus',
+        'aiCreditsResetMonth',
+        'upgradeLog',
+        'referralBonusDaysGranted',
+        'userNumber',
+        'lastPushDate'
+      ];
+
+      // Block if the incoming write sets any protected field to a different value
+      // than what's currently stored
+      return (
+        // plan changed
+        ('plan' in newData && existingData != null && newData.plan != existingData.plan) ||
+        // planExpiry changed
+        ('planExpiry' in newData && existingData != null && newData.planExpiry != existingData.planExpiry) ||
+        // planPurchaseDate changed
+        ('planPurchaseDate' in newData && existingData != null && newData.planPurchaseDate != existingData.planPurchaseDate) ||
+        // BUGFIX: aiCredits and aiCreditsResetMonth were listed in the `protected`
+        // array above (and in this function's own comment) but never actually
+        // checked here — meaning a client could write either directly despite
+        // them being intended as server-only, same class of gap as the one that
+        // originally motivated this whole function. Added both below.
+        // aiCredits changed (server-granted monthly allowance — only webhook/Admin SDK touches this)
+        ('aiCredits' in newData && existingData != null && newData.aiCredits != existingData.get('aiCredits', 0)) ||
+        // aiCreditsResetMonth changed (server-only — tracks which month's allowance was last granted)
+        ('aiCreditsResetMonth' in newData && existingData != null && newData.aiCreditsResetMonth != existingData.get('aiCreditsResetMonth', '')) ||
+        // aiCreditsBonus changed (new field — only webhook touches this)
+        ('aiCreditsBonus' in newData && existingData != null && newData.aiCreditsBonus != existingData.get('aiCreditsBonus', 0)) ||
+        // upgradeLog changed
+        ('upgradeLog' in newData && existingData != null && newData.upgradeLog != existingData.get('upgradeLog', [])) ||
+        // referralBonusDaysGranted changed
+        ('referralBonusDaysGranted' in newData && existingData != null && newData.referralBonusDaysGranted != existingData.get('referralBonusDaysGranted', 0)) ||
+        // userNumber changed
+        ('userNumber' in newData && existingData != null && newData.userNumber != existingData.get('userNumber', 0)) ||
+        // lastPushDate changed (server-only — set by api/push.js via admin SDK, which bypasses rules)
+        ('lastPushDate' in newData && existingData != null && newData.lastPushDate != existingData.get('lastPushDate', '')) ||
+        // v351: referral links are written by api/referral-grant.js only (Admin SDK bypasses these rules)
+        ('referredBy' in newData && existingData != null && newData.referredBy != existingData.get('referredBy', null)) ||
+        ('referralRedeemedAt' in newData && existingData != null && newData.referralRedeemedAt != existingData.get('referralRedeemedAt', null))
+      );
+    }
+  }
+}

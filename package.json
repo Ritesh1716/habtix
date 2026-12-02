@@ -1,0 +1,20 @@
+{
+  "name": "habtix",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "node build.mjs"
+  },
+  "dependencies": {
+    "firebase-admin": "^13.10.0"
+  },
+  "devDependencies": {
+    "@babel/core": "^7.28.0",
+    "@babel/preset-react": "^7.27.1",
+    "esbuild": "^0.25.0",
+    "firebase": "10.12.0",
+    "react": "18.3.1",
+    "react-dom": "18.3.1"
+  }
+}
