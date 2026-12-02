@@ -1,0 +1,125 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ── users/{uid} ──────────────────────────────────────────────────────────
+    match /users/{uid} {
+
+      // Read: your own document only. (The Refer & Earn list comes from /api/referral-grant,
+      // which uses the Admin SDK and hands back only a masked name + join date.)
+      allow read: if request.auth != null && request.auth.uid == uid;
+
+      // CREATE — a new document may only start as a plain free account:
+      //   • no Pro, no expiry, no bonus days, no referral link, no server-only fields;
+      //   • userNumber (the cosmetic "user #N" badge) may be set here, once, as a whole number;
+      //   • free caps apply from the first write.
+      allow create: if request.auth != null
+                   && request.auth.uid == uid
+                   && request.resource.data.get('plan', 'free') == 'free'
+                   && request.resource.data.get('planExpiry', null) == null
+                   && request.resource.data.get('referralBonusDaysGranted', 0) == 0
+                   && request.resource.data.get('referredBy', null) == null
+                   && request.resource.data.get('userNumber', 0) is int
+                   && !('planPurchaseDate' in request.resource.data)
+                   && !('upgradeLog' in request.resource.data)
+                   && !('aiCredits' in request.resource.data)
+                   && !('aiCreditsBonus' in request.resource.data)
+                   && !('aiCreditsResetMonth' in request.resource.data)
+                   && !('lastPushDate' in request.resource.data)
+                   && !('referralRedeemedAt' in request.resource.data)
+                   && !('betaCohort' in request.resource.data)
+                   && !('betaGrantedAt' in request.resource.data)
+                   && withinFreeLimits(request.resource.data, null);
+
+      // UPDATE — server-only fields can't be added, changed OR removed by a client, and a free
+      // account can't grow past the free caps. momentumId (the referral code) is write-once.
+      allow update: if request.auth != null
+                   && request.auth.uid == uid
+                   && !touchesProtectedFields(request.resource.data, resource.data)
+                   && momentumIdKept(request.resource.data, resource.data)
+                   && withinFreeLimits(request.resource.data, resource.data);
+
+      // Delete: closed to clients. Account deletion goes through api/delete-account.js (Admin SDK).
+      allow delete: if false;
+
+      // users/{uid}/goalHistory/{id} — completed-goal log, own data only
+      match /goalHistory/{historyId} {
+        allow read, write: if request.auth != null && request.auth.uid == uid;
+      }
+    }
+
+    // ── meta/userCount ───────────────────────────────────────────────────────
+    // The sign-up counter behind the cosmetic "user #N" badge. A signed-in user may read it and may
+    // only move it up by exactly 1 (or create it as 1). Nothing else under meta/ is open.
+    match /meta/userCount {
+      allow read: if request.auth != null;
+      allow create: if request.auth != null
+                    && request.resource.data.keys().hasOnly(['count'])
+                    && request.resource.data.count == 1;
+      allow update: if request.auth != null
+                    && request.resource.data.keys().hasOnly(['count'])
+                    && request.resource.data.count == resource.data.get('count', 0) + 1;
+      allow delete: if false;
+    }
+
+    // ── momentumIdIndex/{momentumId} ─────────────────────────────────────────
+    // Habtix ID (= referral code) → uid. Clients never read it (api/referral-grant.js does, with the
+    // Admin SDK). A client may create ONE entry: for the code stored on its own user document, pointing
+    // at itself. Existing entries can't be overwritten or deleted by clients.
+    match /momentumIdIndex/{momentumId} {
+      allow read: if false;
+      allow create: if request.auth != null
+                    && request.resource.data.keys().hasOnly(['uid'])
+                    && request.resource.data.uid == request.auth.uid
+                    && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.get('momentumId', null) == momentumId;
+      allow update, delete: if false;
+    }
+
+    // ── Everything else — deny by default ────────────────────────────────────
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // ── Helpers ──────────────────────────────────────────────────────────────
+    // Free caps: 5 life actions, 3 goals — same numbers as PLANS.free in index.html. Keep in step.
+    // Pro accounts (plan is server/Console-written) have no cap. Deleting is always allowed.
+    // NOTE: an expired Pro (plan still "pro", planExpiry in the past) is NOT capped here, because a rule
+    // cannot reliably read an ISO-text expiry date. The runbook flips beta accounts to plan "free" at the
+    // end of the month; the app itself already treats an expired Pro as free.
+    function withinCap(newCount, oldCount, cap) {
+      return newCount <= cap || newCount <= oldCount;
+    }
+    function withinFreeLimits(newData, oldData) {
+      return (oldData != null && oldData.get('plan', 'free') == 'pro')
+          || (withinCap(newData.get('habits', []).size(), oldData == null ? 0 : oldData.get('habits', []).size(), 5)
+              && withinCap(newData.get('goals', []).size(), oldData == null ? 0 : oldData.get('goals', []).size(), 3));
+    }
+
+    // True if this write adds, changes or removes ANY server-only field. diff().affectedKeys() covers all
+    // three (the old per-field check only caught "changed", so deleting `planExpiry` slipped through).
+    // A field written back with the same value is not "affected", so ordinary merge-saves are fine.
+    function touchesProtectedFields(newData, oldData) {
+      return newData.diff(oldData).affectedKeys().hasAny([
+        'plan',
+        'planExpiry',
+        'planPurchaseDate',
+        'aiCredits',
+        'aiCreditsBonus',
+        'aiCreditsResetMonth',
+        'upgradeLog',
+        'referralBonusDaysGranted',
+        'referredBy',
+        'referralRedeemedAt',
+        'userNumber',
+        'lastPushDate',
+        'betaCohort',
+        'betaGrantedAt'
+      ]);
+    }
+
+    // The referral code can be set once (first visit to Refer & Earn) but never changed or removed after.
+    function momentumIdKept(newData, oldData) {
+      return !('momentumId' in oldData) || newData.get('momentumId', null) == oldData.momentumId;
+    }
+  }
+}
