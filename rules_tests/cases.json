@@ -1,0 +1,2393 @@
+{
+  "cases": [
+    {
+      "name": "sign-up: a normal new free account (exactly what the app writes)",
+      "op": "create",
+      "uid": "u1",
+      "as": "u1",
+      "data": {
+        "habits": [],
+        "goals": [],
+        "plan": "free",
+        "planExpiry": null,
+        "referredBy": null,
+        "referralBonusDaysGranted": 0,
+        "userNumber": 12,
+        "onboardingCompleted": false
+      },
+      "expect": "allow",
+      "col": "users"
+    },
+    {
+      "name": "sign-up with the bare minimum (first save creates the document)",
+      "op": "create",
+      "uid": "u1",
+      "as": "u1",
+      "data": {
+        "habits": [],
+        "goals": []
+      },
+      "expect": "allow",
+      "col": "users"
+    },
+    {
+      "name": "create already marked pro",
+      "op": "create",
+      "uid": "u1",
+      "as": "u1",
+      "data": {
+        "plan": "pro"
+      },
+      "expect": "deny",
+      "col": "users"
+    },
+    {
+      "name": "create with a plan expiry",
+      "op": "create",
+      "uid": "u1",
+      "as": "u1",
+      "data": {
+        "plan": "free",
+        "planExpiry": "2099-01-01"
+      },
+      "expect": "deny",
+      "col": "users"
+    },
+    {
+      "name": "create with bonus days",
+      "op": "create",
+      "uid": "u1",
+      "as": "u1",
+      "data": {
+        "referralBonusDaysGranted": 30
+      },
+      "expect": "deny",
+      "col": "users"
+    },
+    {
+      "name": "create with a referral link set",
+      "op": "create",
+      "uid": "u1",
+      "as": "u1",
+      "data": {
+        "referredBy": "someone"
+      },
+      "expect": "deny",
+      "col": "users"
+    },
+    {
+      "name": "create with an upgrade log",
+      "op": "create",
+      "uid": "u1",
+      "as": "u1",
+      "data": {
+        "upgradeLog": [
+          {
+            "x": 1
+          }
+        ]
+      },
+      "expect": "deny",
+      "col": "users"
+    },
+    {
+      "name": "create with ai credits",
+      "op": "create",
+      "uid": "u1",
+      "as": "u1",
+      "data": {
+        "aiCredits": 999
+      },
+      "expect": "deny",
+      "col": "users"
+    },
+    {
+      "name": "create with lastPushDate",
+      "op": "create",
+      "uid": "u1",
+      "as": "u1",
+      "data": {
+        "lastPushDate": "2026-10-03"
+      },
+      "expect": "deny",
+      "col": "users"
+    },
+    {
+      "name": "create someone else's document",
+      "op": "create",
+      "uid": "u2",
+      "as": "u1",
+      "data": {
+        "plan": "free"
+      },
+      "expect": "deny",
+      "col": "users"
+    },
+    {
+      "name": "create while signed out",
+      "op": "create",
+      "uid": "u1",
+      "as": null,
+      "data": {
+        "plan": "free"
+      },
+      "expect": "deny",
+      "col": "users"
+    },
+    {
+      "name": "free create with 5 life actions",
+      "op": "create",
+      "uid": "u1",
+      "as": "u1",
+      "data": {
+        "habits": [
+          1,
+          2,
+          3,
+          4,
+          5
+        ]
+      },
+      "expect": "allow",
+      "col": "users"
+    },
+    {
+      "name": "free create with 6 life actions",
+      "op": "create",
+      "uid": "u1",
+      "as": "u1",
+      "data": {
+        "habits": [
+          1,
+          2,
+          3,
+          4,
+          5,
+          6
+        ]
+      },
+      "expect": "deny",
+      "col": "users"
+    },
+    {
+      "name": "free create with 4 goals",
+      "op": "create",
+      "uid": "u1",
+      "as": "u1",
+      "data": {
+        "goals": [
+          1,
+          2,
+          3,
+          4
+        ]
+      },
+      "expect": "deny",
+      "col": "users"
+    },
+    {
+      "name": "update: a normal save (habits/goals/completion data)",
+      "op": "update",
+      "uid": "u1",
+      "as": "u1",
+      "existing": {
+        "plan": "free",
+        "habits": [
+          1,
+          2
+        ],
+        "goals": [
+          1
+        ]
+      },
+      "data": {
+        "habits": [
+          1,
+          2
+        ],
+        "goals": [
+          1
+        ],
+        "completionLog": {
+          "2026-10-03": []
+        },
+        "syncStamp": 123
+      },
+      "expect": "allow",
+      "col": "users"
+    },
+    {
+      "name": "update: tick (same counts)",
+      "op": "update",
+      "uid": "u1",
+      "as": "u1",
+      "existing": {
+        "plan": "free",
+        "habits": [
+          1,
+          2,
+          3,
+          4,
+          5
+        ],
+        "goals": [
+          1,
+          2,
+          3
+        ]
+      },
+      "data": {
+        "habits": [
+          1,
+          2,
+          3,
+          4,
+          5
+        ],
+        "goals": [
+          1,
+          2,
+          3
+        ]
+      },
+      "expect": "allow",
+      "col": "users"
+    },
+    {
+      "name": "update: change plan to pro",
+      "op": "update",
+      "uid": "u1",
+      "as": "u1",
+      "existing": {
+        "plan": "free"
+      },
+      "data": {
+        "plan": "pro"
+      },
+      "expect": "deny",
+      "col": "users"
+    },
+    {
+      "name": "update: set a plan expiry",
+      "op": "update",
+      "uid": "u1",
+      "as": "u1",
+      "existing": {
+        "plan": "free",
+        "planExpiry": null
+      },
+      "data": {
+        "planExpiry": "2099-01-01"
+      },
+      "expect": "deny",
+      "col": "users"
+    },
+    {
+      "name": "update: change userNumber",
+      "op": "update",
+      "uid": "u1",
+      "as": "u1",
+      "existing": {
+        "plan": "free",
+        "userNumber": 5
+      },
+      "data": {
+        "userNumber": 1
+      },
+      "expect": "deny",
+      "col": "users"
+    },
+    {
+      "name": "update: set referredBy",
+      "op": "update",
+      "uid": "u1",
+      "as": "u1",
+      "existing": {
+        "plan": "free",
+        "referredBy": null
+      },
+      "data": {
+        "referredBy": "victim"
+      },
+      "expect": "deny",
+      "col": "users"
+    },
+    {
+      "name": "update: set referralRedeemedAt",
+      "op": "update",
+      "uid": "u1",
+      "as": "u1",
+      "existing": {
+        "plan": "free"
+      },
+      "data": {
+        "referralRedeemedAt": "2026-10-03"
+      },
+      "expect": "deny",
+      "col": "users"
+    },
+    {
+      "name": "update: write the same referredBy value back (not a change)",
+      "op": "update",
+      "uid": "u1",
+      "as": "u1",
+      "existing": {
+        "plan": "free",
+        "referredBy": "abc"
+      },
+      "data": {
+        "referredBy": "abc",
+        "habits": []
+      },
+      "expect": "allow",
+      "col": "users"
+    },
+    {
+      "name": "update: free 5 \u2192 6 life actions",
+      "op": "update",
+      "uid": "u1",
+      "as": "u1",
+      "existing": {
+        "plan": "free",
+        "habits": [
+          1,
+          2,
+          3,
+          4,
+          5
+        ]
+      },
+      "data": {
+        "habits": [
+          1,
+          2,
+          3,
+          4,
+          5,
+          6
+        ]
+      },
+      "expect": "deny",
+      "col": "users"
+    },
+    {
+      "name": "update: free 4 \u2192 5 life actions",
+      "op": "update",
+      "uid": "u1",
+      "as": "u1",
+      "existing": {
+        "plan": "free",
+        "habits": [
+          1,
+          2,
+          3,
+          4
+        ]
+      },
+      "data": {
+        "habits": [
+          1,
+          2,
+          3,
+          4,
+          5
+        ]
+      },
+      "expect": "allow",
+      "col": "users"
+    },
+    {
+      "name": "update: free 3 \u2192 4 goals",
+      "op": "update",
+      "uid": "u1",
+      "as": "u1",
+      "existing": {
+        "plan": "free",
+        "goals": [
+          1,
+          2,
+          3
+        ]
+      },
+      "data": {
+        "goals": [
+          1,
+          2,
+          3,
+          4
+        ]
+      },
+      "expect": "deny",
+      "col": "users"
+    },
+    {
+      "name": "update: grandfathered account with 8 life actions keeps 8",
+      "op": "update",
+      "uid": "u1",
+      "as": "u1",
+      "existing": {
+        "plan": "free",
+        "habits": [
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          8
+        ]
+      },
+      "data": {
+        "habits": [
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          8
+        ]
+      },
+      "expect": "allow",
+      "col": "users"
+    },
+    {
+      "name": "update: grandfathered 8 \u2192 9",
+      "op": "update",
+      "uid": "u1",
+      "as": "u1",
+      "existing": {
+        "plan": "free",
+        "habits": [
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          8
+        ]
+      },
+      "data": {
+        "habits": [
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          8,
+          9
+        ]
+      },
+      "expect": "deny",
+      "col": "users"
+    },
+    {
+      "name": "update: grandfathered 8 \u2192 3 (deleting is always fine)",
+      "op": "update",
+      "uid": "u1",
+      "as": "u1",
+      "existing": {
+        "plan": "free",
+        "habits": [
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          8
+        ]
+      },
+      "data": {
+        "habits": [
+          1,
+          2,
+          3
+        ]
+      },
+      "expect": "allow",
+      "col": "users"
+    },
+    {
+      "name": "update: pro account with 20 life actions",
+      "op": "update",
+      "uid": "u1",
+      "as": "u1",
+      "existing": {
+        "plan": "pro",
+        "habits": [
+          1
+        ]
+      },
+      "data": {
+        "habits": [
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          8,
+          9,
+          10,
+          11,
+          12,
+          13,
+          14,
+          15,
+          16,
+          17,
+          18,
+          19,
+          20
+        ]
+      },
+      "expect": "allow",
+      "col": "users"
+    },
+    {
+      "name": "update: someone else's document",
+      "op": "update",
+      "uid": "u2",
+      "as": "u1",
+      "existing": {
+        "plan": "free"
+      },
+      "data": {
+        "habits": []
+      },
+      "expect": "deny",
+      "col": "users"
+    },
+    {
+      "name": "update: signed out",
+      "op": "update",
+      "uid": "u1",
+      "as": null,
+      "existing": {
+        "plan": "free"
+      },
+      "data": {
+        "habits": []
+      },
+      "expect": "deny",
+      "col": "users"
+    },
+    {
+      "name": "read your own document",
+      "op": "get",
+      "uid": "u1",
+      "as": "u1",
+      "existing": {
+        "plan": "free"
+      },
+      "expect": "allow",
+      "col": "users"
+    },
+    {
+      "name": "read someone else's document (even a referred user)",
+      "op": "get",
+      "uid": "u2",
+      "as": "u1",
+      "existing": {
+        "referredBy": "u1"
+      },
+      "expect": "deny",
+      "col": "users"
+    },
+    {
+      "name": "read while signed out",
+      "op": "get",
+      "uid": "u1",
+      "as": null,
+      "existing": {
+        "plan": "free"
+      },
+      "expect": "deny",
+      "col": "users"
+    },
+    {
+      "name": "delete your own document from the client",
+      "op": "delete",
+      "uid": "u1",
+      "as": "u1",
+      "existing": {
+        "plan": "free"
+      },
+      "expect": "deny",
+      "col": "users"
+    },
+    {
+      "name": "free create with 10 life actions",
+      "op": "create",
+      "uid": "u1",
+      "as": "u1",
+      "data": {
+        "habits": [
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          8,
+          9,
+          10
+        ]
+      },
+      "expect": "deny",
+      "col": "users"
+    },
+    {
+      "name": "update: the owner's account (plan set to pro in the Console) can hold 10 life actions",
+      "op": "update",
+      "uid": "u1",
+      "as": "u1",
+      "existing": {
+        "plan": "pro",
+        "habits": [
+          1,
+          2,
+          3,
+          4,
+          5
+        ]
+      },
+      "data": {
+        "habits": [
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          8,
+          9,
+          10
+        ]
+      },
+      "expect": "allow",
+      "col": "users"
+    },
+    {
+      "name": "S10 update: REMOVE protected field plan",
+      "col": "users",
+      "op": "update",
+      "uid": "u1",
+      "as": "u1",
+      "expect": "deny",
+      "existing": {
+        "plan": "pro",
+        "planExpiry": "2026-12-31T00:00:00.000Z",
+        "referralBonusDaysGranted": 5,
+        "referredBy": "abc",
+        "referralRedeemedAt": "2026-12-01",
+        "userNumber": 7,
+        "upgradeLog": [],
+        "aiCredits": 3,
+        "aiCreditsBonus": 1,
+        "aiCreditsResetMonth": "2026-12",
+        "lastPushDate": "2026-12-01",
+        "planPurchaseDate": "2026-12-01",
+        "betaCohort": "wl50",
+        "betaGrantedAt": "2026-12-05",
+        "habits": [
+          1,
+          2
+        ]
+      },
+      "data": {
+        "habits": [
+          1,
+          2
+        ]
+      },
+      "remove": [
+        "plan"
+      ]
+    },
+    {
+      "name": "S10 update: REMOVE protected field planExpiry",
+      "col": "users",
+      "op": "update",
+      "uid": "u1",
+      "as": "u1",
+      "expect": "deny",
+      "existing": {
+        "plan": "pro",
+        "planExpiry": "2026-12-31T00:00:00.000Z",
+        "referralBonusDaysGranted": 5,
+        "referredBy": "abc",
+        "referralRedeemedAt": "2026-12-01",
+        "userNumber": 7,
+        "upgradeLog": [],
+        "aiCredits": 3,
+        "aiCreditsBonus": 1,
+        "aiCreditsResetMonth": "2026-12",
+        "lastPushDate": "2026-12-01",
+        "planPurchaseDate": "2026-12-01",
+        "betaCohort": "wl50",
+        "betaGrantedAt": "2026-12-05",
+        "habits": [
+          1,
+          2
+        ]
+      },
+      "data": {
+        "habits": [
+          1,
+          2
+        ]
+      },
+      "remove": [
+        "planExpiry"
+      ]
+    },
+    {
+      "name": "S10 update: REMOVE protected field planPurchaseDate",
+      "col": "users",
+      "op": "update",
+      "uid": "u1",
+      "as": "u1",
+      "expect": "deny",
+      "existing": {
+        "plan": "pro",
+        "planExpiry": "2026-12-31T00:00:00.000Z",
+        "referralBonusDaysGranted": 5,
+        "referredBy": "abc",
+        "referralRedeemedAt": "2026-12-01",
+        "userNumber": 7,
+        "upgradeLog": [],
+        "aiCredits": 3,
+        "aiCreditsBonus": 1,
+        "aiCreditsResetMonth": "2026-12",
+        "lastPushDate": "2026-12-01",
+        "planPurchaseDate": "2026-12-01",
+        "betaCohort": "wl50",
+        "betaGrantedAt": "2026-12-05",
+        "habits": [
+          1,
+          2
+        ]
+      },
+      "data": {
+        "habits": [
+          1,
+          2
+        ]
+      },
+      "remove": [
+        "planPurchaseDate"
+      ]
+    },
+    {
+      "name": "S10 update: REMOVE protected field aiCredits",
+      "col": "users",
+      "op": "update",
+      "uid": "u1",
+      "as": "u1",
+      "expect": "deny",
+      "existing": {
+        "plan": "pro",
+        "planExpiry": "2026-12-31T00:00:00.000Z",
+        "referralBonusDaysGranted": 5,
+        "referredBy": "abc",
+        "referralRedeemedAt": "2026-12-01",
+        "userNumber": 7,
+        "upgradeLog": [],
+        "aiCredits": 3,
+        "aiCreditsBonus": 1,
+        "aiCreditsResetMonth": "2026-12",
+        "lastPushDate": "2026-12-01",
+        "planPurchaseDate": "2026-12-01",
+        "betaCohort": "wl50",
+        "betaGrantedAt": "2026-12-05",
+        "habits": [
+          1,
+          2
+        ]
+      },
+      "data": {
+        "habits": [
+          1,
+          2
+        ]
+      },
+      "remove": [
+        "aiCredits"
+      ]
+    },
+    {
+      "name": "S10 update: REMOVE protected field aiCreditsBonus",
+      "col": "users",
+      "op": "update",
+      "uid": "u1",
+      "as": "u1",
+      "expect": "deny",
+      "existing": {
+        "plan": "pro",
+        "planExpiry": "2026-12-31T00:00:00.000Z",
+        "referralBonusDaysGranted": 5,
+        "referredBy": "abc",
+        "referralRedeemedAt": "2026-12-01",
+        "userNumber": 7,
+        "upgradeLog": [],
+        "aiCredits": 3,
+        "aiCreditsBonus": 1,
+        "aiCreditsResetMonth": "2026-12",
+        "lastPushDate": "2026-12-01",
+        "planPurchaseDate": "2026-12-01",
+        "betaCohort": "wl50",
+        "betaGrantedAt": "2026-12-05",
+        "habits": [
+          1,
+          2
+        ]
+      },
+      "data": {
+        "habits": [
+          1,
+          2
+        ]
+      },
+      "remove": [
+        "aiCreditsBonus"
+      ]
+    },
+    {
+      "name": "S10 update: REMOVE protected field aiCreditsResetMonth",
+      "col": "users",
+      "op": "update",
+      "uid": "u1",
+      "as": "u1",
+      "expect": "deny",
+      "existing": {
+        "plan": "pro",
+        "planExpiry": "2026-12-31T00:00:00.000Z",
+        "referralBonusDaysGranted": 5,
+        "referredBy": "abc",
+        "referralRedeemedAt": "2026-12-01",
+        "userNumber": 7,
+        "upgradeLog": [],
+        "aiCredits": 3,
+        "aiCreditsBonus": 1,
+        "aiCreditsResetMonth": "2026-12",
+        "lastPushDate": "2026-12-01",
+        "planPurchaseDate": "2026-12-01",
+        "betaCohort": "wl50",
+        "betaGrantedAt": "2026-12-05",
+        "habits": [
+          1,
+          2
+        ]
+      },
+      "data": {
+        "habits": [
+          1,
+          2
+        ]
+      },
+      "remove": [
+        "aiCreditsResetMonth"
+      ]
+    },
+    {
+      "name": "S10 update: REMOVE protected field upgradeLog",
+      "col": "users",
+      "op": "update",
+      "uid": "u1",
+      "as": "u1",
+      "expect": "deny",
+      "existing": {
+        "plan": "pro",
+        "planExpiry": "2026-12-31T00:00:00.000Z",
+        "referralBonusDaysGranted": 5,
+        "referredBy": "abc",
+        "referralRedeemedAt": "2026-12-01",
+        "userNumber": 7,
+        "upgradeLog": [],
+        "aiCredits": 3,
+        "aiCreditsBonus": 1,
+        "aiCreditsResetMonth": "2026-12",
+        "lastPushDate": "2026-12-01",
+        "planPurchaseDate": "2026-12-01",
+        "betaCohort": "wl50",
+        "betaGrantedAt": "2026-12-05",
+        "habits": [
+          1,
+          2
+        ]
+      },
+      "data": {
+        "habits": [
+          1,
+          2
+        ]
+      },
+      "remove": [
+        "upgradeLog"
+      ]
+    },
+    {
+      "name": "S10 update: REMOVE protected field referralBonusDaysGranted",
+      "col": "users",
+      "op": "update",
+      "uid": "u1",
+      "as": "u1",
+      "expect": "deny",
+      "existing": {
+        "plan": "pro",
+        "planExpiry": "2026-12-31T00:00:00.000Z",
+        "referralBonusDaysGranted": 5,
+        "referredBy": "abc",
+        "referralRedeemedAt": "2026-12-01",
+        "userNumber": 7,
+        "upgradeLog": [],
+        "aiCredits": 3,
+        "aiCreditsBonus": 1,
+        "aiCreditsResetMonth": "2026-12",
+        "lastPushDate": "2026-12-01",
+        "planPurchaseDate": "2026-12-01",
+        "betaCohort": "wl50",
+        "betaGrantedAt": "2026-12-05",
+        "habits": [
+          1,
+          2
+        ]
+      },
+      "data": {
+        "habits": [
+          1,
+          2
+        ]
+      },
+      "remove": [
+        "referralBonusDaysGranted"
+      ]
+    },
+    {
+      "name": "S10 update: REMOVE protected field referredBy",
+      "col": "users",
+      "op": "update",
+      "uid": "u1",
+      "as": "u1",
+      "expect": "deny",
+      "existing": {
+        "plan": "pro",
+        "planExpiry": "2026-12-31T00:00:00.000Z",
+        "referralBonusDaysGranted": 5,
+        "referredBy": "abc",
+        "referralRedeemedAt": "2026-12-01",
+        "userNumber": 7,
+        "upgradeLog": [],
+        "aiCredits": 3,
+        "aiCreditsBonus": 1,
+        "aiCreditsResetMonth": "2026-12",
+        "lastPushDate": "2026-12-01",
+        "planPurchaseDate": "2026-12-01",
+        "betaCohort": "wl50",
+        "betaGrantedAt": "2026-12-05",
+        "habits": [
+          1,
+          2
+        ]
+      },
+      "data": {
+        "habits": [
+          1,
+          2
+        ]
+      },
+      "remove": [
+        "referredBy"
+      ]
+    },
+    {
+      "name": "S10 update: REMOVE protected field referralRedeemedAt",
+      "col": "users",
+      "op": "update",
+      "uid": "u1",
+      "as": "u1",
+      "expect": "deny",
+      "existing": {
+        "plan": "pro",
+        "planExpiry": "2026-12-31T00:00:00.000Z",
+        "referralBonusDaysGranted": 5,
+        "referredBy": "abc",
+        "referralRedeemedAt": "2026-12-01",
+        "userNumber": 7,
+        "upgradeLog": [],
+        "aiCredits": 3,
+        "aiCreditsBonus": 1,
+        "aiCreditsResetMonth": "2026-12",
+        "lastPushDate": "2026-12-01",
+        "planPurchaseDate": "2026-12-01",
+        "betaCohort": "wl50",
+        "betaGrantedAt": "2026-12-05",
+        "habits": [
+          1,
+          2
+        ]
+      },
+      "data": {
+        "habits": [
+          1,
+          2
+        ]
+      },
+      "remove": [
+        "referralRedeemedAt"
+      ]
+    },
+    {
+      "name": "S10 update: REMOVE protected field userNumber",
+      "col": "users",
+      "op": "update",
+      "uid": "u1",
+      "as": "u1",
+      "expect": "deny",
+      "existing": {
+        "plan": "pro",
+        "planExpiry": "2026-12-31T00:00:00.000Z",
+        "referralBonusDaysGranted": 5,
+        "referredBy": "abc",
+        "referralRedeemedAt": "2026-12-01",
+        "userNumber": 7,
+        "upgradeLog": [],
+        "aiCredits": 3,
+        "aiCreditsBonus": 1,
+        "aiCreditsResetMonth": "2026-12",
+        "lastPushDate": "2026-12-01",
+        "planPurchaseDate": "2026-12-01",
+        "betaCohort": "wl50",
+        "betaGrantedAt": "2026-12-05",
+        "habits": [
+          1,
+          2
+        ]
+      },
+      "data": {
+        "habits": [
+          1,
+          2
+        ]
+      },
+      "remove": [
+        "userNumber"
+      ]
+    },
+    {
+      "name": "S10 update: REMOVE protected field lastPushDate",
+      "col": "users",
+      "op": "update",
+      "uid": "u1",
+      "as": "u1",
+      "expect": "deny",
+      "existing": {
+        "plan": "pro",
+        "planExpiry": "2026-12-31T00:00:00.000Z",
+        "referralBonusDaysGranted": 5,
+        "referredBy": "abc",
+        "referralRedeemedAt": "2026-12-01",
+        "userNumber": 7,
+        "upgradeLog": [],
+        "aiCredits": 3,
+        "aiCreditsBonus": 1,
+        "aiCreditsResetMonth": "2026-12",
+        "lastPushDate": "2026-12-01",
+        "planPurchaseDate": "2026-12-01",
+        "betaCohort": "wl50",
+        "betaGrantedAt": "2026-12-05",
+        "habits": [
+          1,
+          2
+        ]
+      },
+      "data": {
+        "habits": [
+          1,
+          2
+        ]
+      },
+      "remove": [
+        "lastPushDate"
+      ]
+    },
+    {
+      "name": "S10 update: REMOVE protected field betaCohort",
+      "col": "users",
+      "op": "update",
+      "uid": "u1",
+      "as": "u1",
+      "expect": "deny",
+      "existing": {
+        "plan": "pro",
+        "planExpiry": "2026-12-31T00:00:00.000Z",
+        "referralBonusDaysGranted": 5,
+        "referredBy": "abc",
+        "referralRedeemedAt": "2026-12-01",
+        "userNumber": 7,
+        "upgradeLog": [],
+        "aiCredits": 3,
+        "aiCreditsBonus": 1,
+        "aiCreditsResetMonth": "2026-12",
+        "lastPushDate": "2026-12-01",
+        "planPurchaseDate": "2026-12-01",
+        "betaCohort": "wl50",
+        "betaGrantedAt": "2026-12-05",
+        "habits": [
+          1,
+          2
+        ]
+      },
+      "data": {
+        "habits": [
+          1,
+          2
+        ]
+      },
+      "remove": [
+        "betaCohort"
+      ]
+    },
+    {
+      "name": "S10 update: REMOVE protected field betaGrantedAt",
+      "col": "users",
+      "op": "update",
+      "uid": "u1",
+      "as": "u1",
+      "expect": "deny",
+      "existing": {
+        "plan": "pro",
+        "planExpiry": "2026-12-31T00:00:00.000Z",
+        "referralBonusDaysGranted": 5,
+        "referredBy": "abc",
+        "referralRedeemedAt": "2026-12-01",
+        "userNumber": 7,
+        "upgradeLog": [],
+        "aiCredits": 3,
+        "aiCreditsBonus": 1,
+        "aiCreditsResetMonth": "2026-12",
+        "lastPushDate": "2026-12-01",
+        "planPurchaseDate": "2026-12-01",
+        "betaCohort": "wl50",
+        "betaGrantedAt": "2026-12-05",
+        "habits": [
+          1,
+          2
+        ]
+      },
+      "data": {
+        "habits": [
+          1,
+          2
+        ]
+      },
+      "remove": [
+        "betaGrantedAt"
+      ]
+    },
+    {
+      "name": "S10 update: ADD protected field planExpiry (absent before)",
+      "col": "users",
+      "op": "update",
+      "uid": "u1",
+      "as": "u1",
+      "expect": "deny",
+      "existing": {
+        "plan": "free",
+        "habits": [
+          1
+        ]
+      },
+      "data": {
+        "planExpiry": "2099-01-01"
+      }
+    },
+    {
+      "name": "S10 update: ADD protected field planPurchaseDate (absent before)",
+      "col": "users",
+      "op": "update",
+      "uid": "u1",
+      "as": "u1",
+      "expect": "deny",
+      "existing": {
+        "plan": "free",
+        "habits": [
+          1
+        ]
+      },
+      "data": {
+        "planPurchaseDate": "x"
+      }
+    },
+    {
+      "name": "S10 update: ADD protected field aiCredits (absent before)",
+      "col": "users",
+      "op": "update",
+      "uid": "u1",
+      "as": "u1",
+      "expect": "deny",
+      "existing": {
+        "plan": "free",
+        "habits": [
+          1
+        ]
+      },
+      "data": {
+        "aiCredits": 999
+      }
+    },
+    {
+      "name": "S10 update: ADD protected field aiCreditsBonus (absent before)",
+      "col": "users",
+      "op": "update",
+      "uid": "u1",
+      "as": "u1",
+      "expect": "deny",
+      "existing": {
+        "plan": "free",
+        "habits": [
+          1
+        ]
+      },
+      "data": {
+        "aiCreditsBonus": 9
+      }
+    },
+    {
+      "name": "S10 update: ADD protected field aiCreditsResetMonth (absent before)",
+      "col": "users",
+      "op": "update",
+      "uid": "u1",
+      "as": "u1",
+      "expect": "deny",
+      "existing": {
+        "plan": "free",
+        "habits": [
+          1
+        ]
+      },
+      "data": {
+        "aiCreditsResetMonth": "2026-12"
+      }
+    },
+    {
+      "name": "S10 update: ADD protected field upgradeLog (absent before)",
+      "col": "users",
+      "op": "update",
+      "uid": "u1",
+      "as": "u1",
+      "expect": "deny",
+      "existing": {
+        "plan": "free",
+        "habits": [
+          1
+        ]
+      },
+      "data": {
+        "upgradeLog": [
+          {
+            "x": 1
+          }
+        ]
+      }
+    },
+    {
+      "name": "S10 update: ADD protected field referralBonusDaysGranted (absent before)",
+      "col": "users",
+      "op": "update",
+      "uid": "u1",
+      "as": "u1",
+      "expect": "deny",
+      "existing": {
+        "plan": "free",
+        "habits": [
+          1
+        ]
+      },
+      "data": {
+        "referralBonusDaysGranted": 30
+      }
+    },
+    {
+      "name": "S10 update: ADD protected field referredBy (absent before)",
+      "col": "users",
+      "op": "update",
+      "uid": "u1",
+      "as": "u1",
+      "expect": "deny",
+      "existing": {
+        "plan": "free",
+        "habits": [
+          1
+        ]
+      },
+      "data": {
+        "referredBy": "abc"
+      }
+    },
+    {
+      "name": "S10 update: ADD protected field referralRedeemedAt (absent before)",
+      "col": "users",
+      "op": "update",
+      "uid": "u1",
+      "as": "u1",
+      "expect": "deny",
+      "existing": {
+        "plan": "free",
+        "habits": [
+          1
+        ]
+      },
+      "data": {
+        "referralRedeemedAt": "2026-12-01"
+      }
+    },
+    {
+      "name": "S10 update: ADD protected field userNumber (absent before)",
+      "col": "users",
+      "op": "update",
+      "uid": "u1",
+      "as": "u1",
+      "expect": "deny",
+      "existing": {
+        "plan": "free",
+        "habits": [
+          1
+        ]
+      },
+      "data": {
+        "userNumber": 1
+      }
+    },
+    {
+      "name": "S10 update: ADD protected field lastPushDate (absent before)",
+      "col": "users",
+      "op": "update",
+      "uid": "u1",
+      "as": "u1",
+      "expect": "deny",
+      "existing": {
+        "plan": "free",
+        "habits": [
+          1
+        ]
+      },
+      "data": {
+        "lastPushDate": "2026-12-01"
+      }
+    },
+    {
+      "name": "S10 update: ADD protected field betaCohort (absent before)",
+      "col": "users",
+      "op": "update",
+      "uid": "u1",
+      "as": "u1",
+      "expect": "deny",
+      "existing": {
+        "plan": "free",
+        "habits": [
+          1
+        ]
+      },
+      "data": {
+        "betaCohort": "wl50"
+      }
+    },
+    {
+      "name": "S10 update: ADD protected field betaGrantedAt (absent before)",
+      "col": "users",
+      "op": "update",
+      "uid": "u1",
+      "as": "u1",
+      "expect": "deny",
+      "existing": {
+        "plan": "free",
+        "habits": [
+          1
+        ]
+      },
+      "data": {
+        "betaGrantedAt": "2026-12-05"
+      }
+    },
+    {
+      "name": "S10 update: add planExpiry:null when the field was absent (still an add)",
+      "col": "users",
+      "op": "update",
+      "uid": "u1",
+      "as": "u1",
+      "expect": "deny",
+      "existing": {
+        "plan": "free",
+        "habits": [
+          1
+        ]
+      },
+      "data": {
+        "planExpiry": null
+      }
+    },
+    {
+      "name": "S10 update: write the same protected values back unchanged (merge-save)",
+      "col": "users",
+      "op": "update",
+      "uid": "u1",
+      "as": "u1",
+      "expect": "allow",
+      "existing": {
+        "plan": "pro",
+        "planExpiry": "2026-12-31T00:00:00.000Z",
+        "referralBonusDaysGranted": 5,
+        "referredBy": "abc",
+        "referralRedeemedAt": "2026-12-01",
+        "userNumber": 7,
+        "upgradeLog": [],
+        "aiCredits": 3,
+        "aiCreditsBonus": 1,
+        "aiCreditsResetMonth": "2026-12",
+        "lastPushDate": "2026-12-01",
+        "planPurchaseDate": "2026-12-01",
+        "betaCohort": "wl50",
+        "betaGrantedAt": "2026-12-05",
+        "habits": [
+          1,
+          2
+        ]
+      },
+      "data": {
+        "plan": "pro",
+        "planExpiry": "2026-12-31T00:00:00.000Z",
+        "userNumber": 7,
+        "habits": [
+          1,
+          2,
+          3
+        ]
+      }
+    },
+    {
+      "name": "update: change plan pro\u2192free from the client",
+      "col": "users",
+      "op": "update",
+      "uid": "u1",
+      "as": "u1",
+      "expect": "deny",
+      "existing": {
+        "plan": "pro",
+        "planExpiry": "2026-12-31T00:00:00.000Z",
+        "referralBonusDaysGranted": 5,
+        "referredBy": "abc",
+        "referralRedeemedAt": "2026-12-01",
+        "userNumber": 7,
+        "upgradeLog": [],
+        "aiCredits": 3,
+        "aiCreditsBonus": 1,
+        "aiCreditsResetMonth": "2026-12",
+        "lastPushDate": "2026-12-01",
+        "planPurchaseDate": "2026-12-01",
+        "betaCohort": "wl50",
+        "betaGrantedAt": "2026-12-05",
+        "habits": [
+          1,
+          2
+        ]
+      },
+      "data": {
+        "plan": "free"
+      }
+    },
+    {
+      "name": "update: extend planExpiry from the client",
+      "col": "users",
+      "op": "update",
+      "uid": "u1",
+      "as": "u1",
+      "expect": "deny",
+      "existing": {
+        "plan": "pro",
+        "planExpiry": "2026-12-31T00:00:00.000Z",
+        "referralBonusDaysGranted": 5,
+        "referredBy": "abc",
+        "referralRedeemedAt": "2026-12-01",
+        "userNumber": 7,
+        "upgradeLog": [],
+        "aiCredits": 3,
+        "aiCreditsBonus": 1,
+        "aiCreditsResetMonth": "2026-12",
+        "lastPushDate": "2026-12-01",
+        "planPurchaseDate": "2026-12-01",
+        "betaCohort": "wl50",
+        "betaGrantedAt": "2026-12-05",
+        "habits": [
+          1,
+          2
+        ]
+      },
+      "data": {
+        "planExpiry": "2099-01-01"
+      }
+    },
+    {
+      "name": "S11 create with planPurchaseDate",
+      "col": "users",
+      "op": "create",
+      "uid": "u1",
+      "as": "u1",
+      "expect": "deny",
+      "data": {
+        "planPurchaseDate": "2026-12-01"
+      }
+    },
+    {
+      "name": "BETA-1 create with betaCohort",
+      "col": "users",
+      "op": "create",
+      "uid": "u1",
+      "as": "u1",
+      "expect": "deny",
+      "data": {
+        "betaCohort": "wl50"
+      }
+    },
+    {
+      "name": "BETA-1 create with betaGrantedAt",
+      "col": "users",
+      "op": "create",
+      "uid": "u1",
+      "as": "u1",
+      "expect": "deny",
+      "data": {
+        "betaGrantedAt": "2026-12-05"
+      }
+    },
+    {
+      "name": "S11 create with userNumber as text",
+      "col": "users",
+      "op": "create",
+      "uid": "u1",
+      "as": "u1",
+      "expect": "deny",
+      "data": {
+        "userNumber": "12"
+      }
+    },
+    {
+      "name": "S11 create with userNumber as a fraction",
+      "col": "users",
+      "op": "create",
+      "uid": "u1",
+      "as": "u1",
+      "expect": "deny",
+      "data": {
+        "userNumber": 1.5
+      }
+    },
+    {
+      "name": "S11 create with the fallback userNumber (100000+)",
+      "col": "users",
+      "op": "create",
+      "uid": "u1",
+      "as": "u1",
+      "expect": "allow",
+      "data": {
+        "userNumber": 523411,
+        "plan": "free",
+        "planExpiry": null
+      }
+    },
+    {
+      "name": "update: first-time momentumId (Refer & Earn first visit)",
+      "col": "users",
+      "op": "update",
+      "uid": "u1",
+      "as": "u1",
+      "expect": "allow",
+      "existing": {
+        "plan": "free"
+      },
+      "data": {
+        "momentumId": "MO-RITESH-AB12"
+      }
+    },
+    {
+      "name": "update: momentumId written back unchanged",
+      "col": "users",
+      "op": "update",
+      "uid": "u1",
+      "as": "u1",
+      "expect": "allow",
+      "existing": {
+        "plan": "free",
+        "momentumId": "MO-RITESH-AB12"
+      },
+      "data": {
+        "momentumId": "MO-RITESH-AB12",
+        "habits": [
+          1
+        ]
+      }
+    },
+    {
+      "name": "update: change momentumId after it was set",
+      "col": "users",
+      "op": "update",
+      "uid": "u1",
+      "as": "u1",
+      "expect": "deny",
+      "existing": {
+        "plan": "free",
+        "momentumId": "MO-RITESH-AB12"
+      },
+      "data": {
+        "momentumId": "MO-OTHER-ZZ99"
+      }
+    },
+    {
+      "name": "update: remove momentumId",
+      "col": "users",
+      "op": "update",
+      "uid": "u1",
+      "as": "u1",
+      "expect": "deny",
+      "existing": {
+        "plan": "free",
+        "momentumId": "MO-RITESH-AB12"
+      },
+      "remove": [
+        "momentumId"
+      ]
+    },
+    {
+      "name": "update: normal app patch \u2014 push settings",
+      "col": "users",
+      "op": "update",
+      "uid": "u1",
+      "as": "u1",
+      "expect": "allow",
+      "existing": {
+        "plan": "free",
+        "habits": [
+          1
+        ]
+      },
+      "data": {
+        "fcmToken": "t",
+        "notifEnabled": true,
+        "checkInHour": 20,
+        "checkInMinute": 0,
+        "tzOffsetMin": 330,
+        "pushBucket": 5,
+        "fcmUpdatedAt": "x"
+      }
+    },
+    {
+      "name": "update: normal app patch \u2014 upgrade intent",
+      "col": "users",
+      "op": "update",
+      "uid": "u1",
+      "as": "u1",
+      "expect": "allow",
+      "existing": {
+        "plan": "free",
+        "habits": [
+          1
+        ]
+      },
+      "data": {
+        "lastUpgradeIntent": {
+          "cycle": "yearly",
+          "ts": "x"
+        }
+      }
+    },
+    {
+      "name": "update: normal app patch \u2014 onboarding fields",
+      "col": "users",
+      "op": "update",
+      "uid": "u1",
+      "as": "u1",
+      "expect": "allow",
+      "existing": {
+        "plan": "free",
+        "habits": [
+          1
+        ]
+      },
+      "data": {
+        "onboardingCompleted": true,
+        "onboardCommitment": "x",
+        "onboardReminderTime": 20,
+        "tomorrowPlan": {}
+      }
+    },
+    {
+      "name": "update: normal app patch \u2014 profile heal",
+      "col": "users",
+      "op": "update",
+      "uid": "u1",
+      "as": "u1",
+      "expect": "allow",
+      "existing": {
+        "plan": "free",
+        "habits": [
+          1
+        ]
+      },
+      "data": {
+        "email": "a@b.c",
+        "displayName": "R",
+        "dpdpConsented": false,
+        "dpdpConsentDate": null,
+        "dataRecovered": true
+      }
+    },
+    {
+      "name": "update: normal app patch \u2014 consent",
+      "col": "users",
+      "op": "update",
+      "uid": "u1",
+      "as": "u1",
+      "expect": "allow",
+      "existing": {
+        "plan": "free",
+        "habits": [
+          1
+        ]
+      },
+      "data": {
+        "dpdpConsented": true,
+        "dpdpConsentDate": "x"
+      }
+    },
+    {
+      "name": "update: normal app patch \u2014 notif log",
+      "col": "users",
+      "op": "update",
+      "uid": "u1",
+      "as": "u1",
+      "expect": "allow",
+      "existing": {
+        "plan": "free",
+        "habits": [
+          1
+        ]
+      },
+      "data": {
+        "notifLastShown": {
+          "a": "x"
+        }
+      }
+    },
+    {
+      "name": "R24 KNOWN LIMIT: expired Pro (plan still pro) can still add past the cap until plan is set to free",
+      "col": "users",
+      "op": "update",
+      "uid": "u1",
+      "as": "u1",
+      "expect": "allow",
+      "existing": {
+        "plan": "pro",
+        "planExpiry": "2026-01-01T00:00:00.000Z",
+        "habits": [
+          1,
+          2,
+          3,
+          4,
+          5
+        ]
+      },
+      "data": {
+        "habits": [
+          1,
+          2,
+          3,
+          4,
+          5,
+          6
+        ]
+      }
+    },
+    {
+      "name": "R24 after the end-of-beta flip: plan free, 5\u21926 life actions",
+      "col": "users",
+      "op": "update",
+      "uid": "u1",
+      "as": "u1",
+      "expect": "deny",
+      "existing": {
+        "plan": "free",
+        "planExpiry": "2026-01-01T00:00:00.000Z",
+        "habits": [
+          1,
+          2,
+          3,
+          4,
+          5
+        ]
+      },
+      "data": {
+        "habits": [
+          1,
+          2,
+          3,
+          4,
+          5,
+          6
+        ]
+      }
+    },
+    {
+      "name": "R24 after the flip: plan free keeps what it has (ticks)",
+      "col": "users",
+      "op": "update",
+      "uid": "u1",
+      "as": "u1",
+      "expect": "allow",
+      "existing": {
+        "plan": "free",
+        "habits": [
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7
+        ]
+      },
+      "data": {
+        "habits": [
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7
+        ],
+        "completionLog": {}
+      }
+    },
+    {
+      "name": "goalHistory: own read",
+      "col": "users/u1/goalHistory",
+      "op": "get",
+      "uid": "u1",
+      "as": "u1",
+      "expect": "allow",
+      "existing": {
+        "x": 1
+      },
+      "id": "g1"
+    },
+    {
+      "name": "goalHistory: own write",
+      "col": "users/u1/goalHistory",
+      "op": "create",
+      "uid": "u1",
+      "as": "u1",
+      "expect": "allow",
+      "data": {
+        "x": 1
+      },
+      "id": "g1"
+    },
+    {
+      "name": "goalHistory: someone else's read",
+      "col": "users/u1/goalHistory",
+      "op": "get",
+      "uid": "u1",
+      "as": "u2",
+      "expect": "deny",
+      "existing": {
+        "x": 1
+      },
+      "id": "g1"
+    },
+    {
+      "name": "goalHistory: someone else's write",
+      "col": "users/u1/goalHistory",
+      "op": "create",
+      "uid": "u1",
+      "as": "u2",
+      "expect": "deny",
+      "data": {
+        "x": 1
+      },
+      "id": "g1"
+    },
+    {
+      "name": "S12 meta/userCount: signed-in read",
+      "col": "meta",
+      "op": "get",
+      "uid": "u1",
+      "as": "u1",
+      "expect": "allow",
+      "existing": {
+        "count": 41
+      },
+      "id": "userCount"
+    },
+    {
+      "name": "S12 meta/userCount: signed-out read",
+      "col": "meta",
+      "op": "get",
+      "uid": "u1",
+      "as": null,
+      "expect": "deny",
+      "existing": {
+        "count": 41
+      },
+      "id": "userCount"
+    },
+    {
+      "name": "S12 meta/userCount: first create as 1",
+      "col": "meta",
+      "op": "create",
+      "uid": "u1",
+      "as": "u1",
+      "expect": "allow",
+      "data": {
+        "count": 1
+      },
+      "id": "userCount"
+    },
+    {
+      "name": "S12 meta/userCount: create as 5000",
+      "col": "meta",
+      "op": "create",
+      "uid": "u1",
+      "as": "u1",
+      "expect": "deny",
+      "data": {
+        "count": 5000
+      },
+      "id": "userCount"
+    },
+    {
+      "name": "S12 meta/userCount: 41\u219242 (the signup transaction)",
+      "col": "meta",
+      "op": "update",
+      "uid": "u1",
+      "as": "u1",
+      "expect": "allow",
+      "existing": {
+        "count": 41
+      },
+      "data": {
+        "count": 42
+      },
+      "id": "userCount"
+    },
+    {
+      "name": "S12 meta/userCount: 41\u21929999",
+      "col": "meta",
+      "op": "update",
+      "uid": "u1",
+      "as": "u1",
+      "expect": "deny",
+      "existing": {
+        "count": 41
+      },
+      "data": {
+        "count": 9999
+      },
+      "id": "userCount"
+    },
+    {
+      "name": "S12 meta/userCount: 41\u219240 (decrease)",
+      "col": "meta",
+      "op": "update",
+      "uid": "u1",
+      "as": "u1",
+      "expect": "deny",
+      "existing": {
+        "count": 41
+      },
+      "data": {
+        "count": 40
+      },
+      "id": "userCount"
+    },
+    {
+      "name": "S12 meta/userCount: 41\u219241 (no change)",
+      "col": "meta",
+      "op": "update",
+      "uid": "u1",
+      "as": "u1",
+      "expect": "deny",
+      "existing": {
+        "count": 41
+      },
+      "data": {
+        "count": 41
+      },
+      "id": "userCount"
+    },
+    {
+      "name": "S12 meta/userCount: extra field",
+      "col": "meta",
+      "op": "update",
+      "uid": "u1",
+      "as": "u1",
+      "expect": "deny",
+      "existing": {
+        "count": 41
+      },
+      "data": {
+        "count": 42,
+        "x": 1
+      },
+      "id": "userCount"
+    },
+    {
+      "name": "S12 meta/userCount: delete",
+      "col": "meta",
+      "op": "delete",
+      "uid": "u1",
+      "as": "u1",
+      "expect": "deny",
+      "existing": {
+        "count": 41
+      },
+      "id": "userCount"
+    },
+    {
+      "name": "S12 meta/other: read",
+      "col": "meta",
+      "op": "get",
+      "uid": "u1",
+      "as": "u1",
+      "expect": "deny",
+      "existing": {
+        "a": 1
+      },
+      "id": "other"
+    },
+    {
+      "name": "S12 meta/other: create",
+      "col": "meta",
+      "op": "create",
+      "uid": "u1",
+      "as": "u1",
+      "expect": "deny",
+      "data": {
+        "a": 1
+      },
+      "id": "other"
+    },
+    {
+      "name": "S12 meta/userCount: signed-out update",
+      "col": "meta",
+      "op": "update",
+      "uid": "u1",
+      "as": null,
+      "expect": "deny",
+      "existing": {
+        "count": 41
+      },
+      "data": {
+        "count": 42
+      },
+      "id": "userCount"
+    },
+    {
+      "name": "S13 index: signed-in get",
+      "col": "momentumIdIndex",
+      "op": "get",
+      "uid": "u1",
+      "as": "u1",
+      "expect": "deny",
+      "existing": {
+        "uid": "u1"
+      },
+      "id": "MO-RITESH-AB12"
+    },
+    {
+      "name": "S13 index: signed-in get of someone else's code",
+      "col": "momentumIdIndex",
+      "op": "get",
+      "uid": "u1",
+      "as": "u1",
+      "expect": "deny",
+      "existing": {
+        "uid": "u2"
+      },
+      "id": "MO-OTHER-ZZ99"
+    },
+    {
+      "name": "S13 index: list",
+      "col": "momentumIdIndex",
+      "op": "list",
+      "uid": "u1",
+      "as": "u1",
+      "expect": "deny"
+    },
+    {
+      "name": "S13 index: create my own code (matches my user doc)",
+      "col": "momentumIdIndex",
+      "op": "create",
+      "uid": "u1",
+      "as": "u1",
+      "expect": "allow",
+      "data": {
+        "uid": "u1"
+      },
+      "id": "MO-RITESH-AB12",
+      "userDoc": {
+        "momentumId": "MO-RITESH-AB12"
+      }
+    },
+    {
+      "name": "S13 index: create a code that is not mine",
+      "col": "momentumIdIndex",
+      "op": "create",
+      "uid": "u1",
+      "as": "u1",
+      "expect": "deny",
+      "data": {
+        "uid": "u1"
+      },
+      "id": "MO-OTHER-ZZ99",
+      "userDoc": {
+        "momentumId": "MO-RITESH-AB12"
+      }
+    },
+    {
+      "name": "S13 index: create my code but pointing at another uid",
+      "col": "momentumIdIndex",
+      "op": "create",
+      "uid": "u1",
+      "as": "u1",
+      "expect": "deny",
+      "data": {
+        "uid": "u2"
+      },
+      "id": "MO-RITESH-AB12",
+      "userDoc": {
+        "momentumId": "MO-RITESH-AB12"
+      }
+    },
+    {
+      "name": "S13 index: create with an extra field",
+      "col": "momentumIdIndex",
+      "op": "create",
+      "uid": "u1",
+      "as": "u1",
+      "expect": "deny",
+      "data": {
+        "uid": "u1",
+        "x": 1
+      },
+      "id": "MO-RITESH-AB12",
+      "userDoc": {
+        "momentumId": "MO-RITESH-AB12"
+      }
+    },
+    {
+      "name": "S13 index: create when my user doc has no momentumId",
+      "col": "momentumIdIndex",
+      "op": "create",
+      "uid": "u1",
+      "as": "u1",
+      "expect": "deny",
+      "data": {
+        "uid": "u1"
+      },
+      "id": "MO-RITESH-AB12",
+      "userDoc": {}
+    },
+    {
+      "name": "S13 index: create when I have no user doc at all",
+      "col": "momentumIdIndex",
+      "op": "create",
+      "uid": "u1",
+      "as": "u1",
+      "expect": "deny",
+      "data": {
+        "uid": "u1"
+      },
+      "id": "MO-RITESH-AB12",
+      "userDoc": null
+    },
+    {
+      "name": "S13 index: create signed out",
+      "col": "momentumIdIndex",
+      "op": "create",
+      "uid": "u1",
+      "as": null,
+      "expect": "deny",
+      "data": {
+        "uid": "u1"
+      },
+      "id": "MO-RITESH-AB12",
+      "userDoc": {
+        "momentumId": "MO-RITESH-AB12"
+      }
+    },
+    {
+      "name": "S13 index: overwrite an existing entry (update)",
+      "col": "momentumIdIndex",
+      "op": "update",
+      "uid": "u1",
+      "as": "u1",
+      "expect": "deny",
+      "existing": {
+        "uid": "u2"
+      },
+      "data": {
+        "uid": "u1"
+      },
+      "id": "MO-RITESH-AB12",
+      "userDoc": {
+        "momentumId": "MO-RITESH-AB12"
+      }
+    },
+    {
+      "name": "S13 index: update my own entry",
+      "col": "momentumIdIndex",
+      "op": "update",
+      "uid": "u1",
+      "as": "u1",
+      "expect": "deny",
+      "existing": {
+        "uid": "u1"
+      },
+      "data": {
+        "uid": "u1"
+      },
+      "id": "MO-RITESH-AB12",
+      "userDoc": {
+        "momentumId": "MO-RITESH-AB12"
+      }
+    },
+    {
+      "name": "S13 index: delete my own entry",
+      "col": "momentumIdIndex",
+      "op": "delete",
+      "uid": "u1",
+      "as": "u1",
+      "expect": "deny",
+      "existing": {
+        "uid": "u1"
+      },
+      "id": "MO-RITESH-AB12"
+    },
+    {
+      "name": "SEC-1 app_stats: read",
+      "col": "app_stats",
+      "op": "get",
+      "uid": "u1",
+      "as": "u1",
+      "expect": "deny",
+      "existing": {
+        "a": 1
+      },
+      "id": "x"
+    },
+    {
+      "name": "SEC-1 app_stats: write",
+      "col": "app_stats",
+      "op": "create",
+      "uid": "u1",
+      "as": "u1",
+      "expect": "deny",
+      "data": {
+        "a": 1
+      },
+      "id": "x"
+    },
+    {
+      "name": "SEC-1 payment_issues: read",
+      "col": "payment_issues",
+      "op": "get",
+      "uid": "u1",
+      "as": "u1",
+      "expect": "deny",
+      "existing": {
+        "a": 1
+      },
+      "id": "p1"
+    },
+    {
+      "name": "SEC-1 payment_issues: write",
+      "col": "payment_issues",
+      "op": "create",
+      "uid": "u1",
+      "as": "u1",
+      "expect": "deny",
+      "data": {
+        "a": 1
+      },
+      "id": "p1"
+    },
+    {
+      "name": "SEC-1 publicProfiles: read",
+      "col": "publicProfiles",
+      "op": "get",
+      "uid": "u1",
+      "as": "u1",
+      "expect": "deny",
+      "existing": {
+        "a": 1
+      },
+      "id": "u1"
+    },
+    {
+      "name": "SEC-1 publicProfiles: write",
+      "col": "publicProfiles",
+      "op": "create",
+      "uid": "u1",
+      "as": "u1",
+      "expect": "deny",
+      "data": {
+        "a": 1
+      },
+      "id": "u1"
+    },
+    {
+      "name": "SEC-1 friendRequests: read",
+      "col": "friendRequests",
+      "op": "get",
+      "uid": "u1",
+      "as": "u1",
+      "expect": "deny",
+      "existing": {
+        "a": 1
+      },
+      "id": "r1"
+    },
+    {
+      "name": "SEC-1 friendRequests: write",
+      "col": "friendRequests",
+      "op": "create",
+      "uid": "u1",
+      "as": "u1",
+      "expect": "deny",
+      "data": {
+        "a": 1
+      },
+      "id": "r1"
+    },
+    {
+      "name": "users: list/query across users",
+      "col": "users",
+      "op": "list",
+      "uid": "u1",
+      "as": "u1",
+      "expect": "deny"
+    }
+  ]
+}
